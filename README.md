@@ -6,6 +6,8 @@ Librosa
 Matplotlib
 Norma
 
+![image alt](https://github.com/alberto-lopardo/analisis-espectral-ponderacion-a/blob/main/analisis_espectral_fig1.png?raw=true)
+
 ⚠️ Aviso: Proyecto de portafolio con señales 100% sintéticas generadas
 matemáticamente. No guarda relación con proyectos reales, clientes,
 metodologías propietarias ni datos confidenciales de empleadores actuales
