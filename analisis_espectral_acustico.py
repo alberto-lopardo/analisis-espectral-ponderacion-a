@@ -16,6 +16,7 @@
 ================================================================================
 """
 
+import os
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
@@ -27,7 +28,11 @@ import librosa.display
 import warnings
 warnings.filterwarnings('ignore')
 
-# ── Paleta ────────────────────────────────────────────────────────────────────
+# Las figuras se guardan junto al script (funciona en cualquier equipo)
+_OUT = os.path.dirname(os.path.abspath(__file__))
+
+
+# -- Paleta --
 C_NAVY   = '#1B3A5C'
 C_BLUE   = '#2E7DBF'
 C_CYAN   = '#5DB8E0'
@@ -71,12 +76,12 @@ rng = np.random.default_rng(2024)
 #   - Componente 2: tono fundamental de motor diésel (120 Hz) + armónicos
 #   - Componente 3: evento impulsivo tipo claxon (~1 kHz, t = 5 s)
 
-# ── C1: Ruido de tráfico (ruido blanco filtrado en banda de tráfico) ──────────
+# -- C1: Ruido de tráfico (ruido blanco filtrado en banda de tráfico) --
 ruido_blanco    = rng.normal(0, 1, N)
 sos_trafico     = butter(4, [20/(FS/2), 2000/(FS/2)], btype='band', output='sos')
 ruido_trafico   = sosfilt(sos_trafico, ruido_blanco) * 0.30
 
-# ── C2: Componente tonal — motor diésel 120 Hz + 2° y 3° armónico ────────────
+# -- C2: Componente tonal — motor diésel 120 Hz + 2° y 3° armónico --
 senal_tonal = (0.40 * np.sin(2*np.pi * 120 * t) +
                0.20 * np.sin(2*np.pi * 240 * t) +
                0.10 * np.sin(2*np.pi * 360 * t))
@@ -85,7 +90,7 @@ senal_tonal = (0.40 * np.sin(2*np.pi * 120 * t) +
 env_tonal  = 1.0 + 0.15 * np.sin(2*np.pi * 0.3 * t)
 senal_tonal *= env_tonal
 
-# ── C3: Evento impulsivo — claxon a t = 5 s, duración 100 ms, 1 kHz ─────────
+# -- C3: Evento impulsivo — claxon a t = 5 s, duración 100 ms, 1 kHz --
 impulso    = np.zeros(N)
 idx_imp    = int(5.0 * FS)
 len_imp    = int(0.10 * FS)
@@ -93,7 +98,7 @@ ventana    = np.hanning(len_imp)
 impulso[idx_imp : idx_imp + len_imp] = ventana * 2.0
 senal_impulso = impulso * np.sin(2*np.pi * 1000 * t)
 
-# ── Señal compuesta + normalización ──────────────────────────────────────────
+# -- Señal compuesta + normalización --
 senal_raw = ruido_trafico + senal_tonal + senal_impulso
 senal_raw = senal_raw / np.max(np.abs(senal_raw))
 
@@ -180,7 +185,7 @@ S_db  = librosa.amplitude_to_db(np.abs(D), ref=np.max)
 fig = plt.figure(figsize=(16, 12))
 gs  = gridspec.GridSpec(3, 2, figure=fig, hspace=0.45, wspace=0.35)
 
-# ── Panel 1: Dominio temporal ─────────────────────────────────────────────────
+# -- Panel 1: Dominio temporal --
 ax1 = fig.add_subplot(gs[0, 0])
 ax1.plot(t, senal_raw, lw=0.4, color=C_BLUE, alpha=0.80)
 # Resaltar evento impulsivo
@@ -194,7 +199,7 @@ ax1.legend(fontsize=9, framealpha=.9)
 ax1.text(5.06, 0.88, 'Claxon\n~1 kHz', ha='center', fontsize=8,
          color=C_ORANGE, fontweight='bold')
 
-# ── Panel 2: Espectrograma ────────────────────────────────────────────────────
+# -- Panel 2: Espectrograma --
 ax2 = fig.add_subplot(gs[0, 1])
 img = librosa.display.specshow(S_db, sr=FS, x_axis='time', y_axis='log',
                                ax=ax2, cmap='magma', hop_length=512)
@@ -207,7 +212,7 @@ ax2.set_ylabel('Frecuencia (Hz)', fontsize=10, fontweight='bold')
 ax2.set_title('2 — Espectrograma STFT (Escala Log-Frecuencia)', fontsize=10,
               fontweight='bold', color=C_NAVY)
 
-# ── Panel 3: FFT — sin ponderación vs ponderación A ──────────────────────────
+# -- Panel 3: FFT — sin ponderación vs ponderación A --
 ax3 = fig.add_subplot(gs[1, 0])
 ax3.semilogx(freqs[1:], fft_raw_db[1:], lw=1.0, color=C_BLUE,  alpha=.75,
              label='Sin ponderación (dB)')
@@ -228,7 +233,7 @@ ax3.set_title('3 — Espectro FFT: Sin ponderación vs. Ponderación A', fontsiz
               fontweight='bold', color=C_NAVY)
 ax3.legend(fontsize=9, framealpha=.9)
 
-# ── Panel 4: Bandas de tercio de octava ───────────────────────────────────────
+# -- Panel 4: Bandas de tercio de octava --
 ax4 = fig.add_subplot(gs[1, 1])
 x4  = np.arange(len(FC_TOB))
 w4  = 0.35
@@ -242,7 +247,7 @@ ax4.set_title('4 — Bandas de Tercio de Octava (ISO 266)', fontsize=10,
               fontweight='bold', color=C_NAVY)
 ax4.legend(fontsize=9, framealpha=.9)
 
-# ── Panel 5: Respuesta del filtro de ponderación A ────────────────────────────
+# -- Panel 5: Respuesta del filtro de ponderación A --
 ax5 = fig.add_subplot(gs[2, 0])
 ax5.semilogx(f_resp, h_a_db, color=C_RED, lw=2.0, label='Ponderación A')
 ax5.axhline(0,   color=C_GREEN, ls='--', lw=1.2, alpha=.8, label='0 dB @ 1 kHz')
@@ -261,7 +266,7 @@ ax5.set_title('5 — Respuesta del Filtro de Ponderación A (IEC 61672-1)',
               fontsize=10, fontweight='bold', color=C_NAVY)
 ax5.legend(fontsize=8.5, framealpha=.9)
 
-# ── Panel 6: Zoom evento impulsivo + envolvente ───────────────────────────────
+# -- Panel 6: Zoom evento impulsivo + envolvente --
 ax6 = fig.add_subplot(gs[2, 1])
 i0, i1 = int(4.8*FS), int(5.4*FS)
 t_zoom  = t[i0:i1]
@@ -286,7 +291,7 @@ fig.suptitle('Análisis Espectral de Señal Acústica Sintética — Escenario U
              fontsize=13, fontweight='bold', color=C_NAVY, y=1.01)
 fig.text(0.01, -0.01, NOTE_TEXT, fontsize=7.5, color='gray', style='italic')
 
-plt.savefig('/home/claude/analisis_espectral_fig1.png', dpi=160, bbox_inches='tight')
+plt.savefig(os.path.join(_OUT, 'analisis_espectral_fig1.png'), dpi=160, bbox_inches='tight')
 plt.close()
 print("Fig 1 — Análisis completo 6 paneles: OK")
 
@@ -296,7 +301,7 @@ print("Fig 1 — Análisis completo 6 paneles: OK")
 
 fig2, axes = plt.subplots(1, 2, figsize=(14, 5.5))
 
-# ── Izquierda: curvas FFT amplificadas con anotaciones de tonales ─────────────
+# -- Izquierda: curvas FFT amplificadas con anotaciones de tonales --
 ax_l = axes[0]
 mask = (freqs >= 20) & (freqs <= 8000)
 ax_l.semilogx(freqs[mask], fft_raw_db[mask], lw=1.2, color=C_BLUE,
@@ -320,7 +325,7 @@ ax_l.set_title('Espectro FFT — Componentes tonales identificados\n'
                fontsize=10, fontweight='bold', color=C_NAVY)
 ax_l.legend(fontsize=9, framealpha=.9)
 
-# ── Derecha: TOB con diferencia de ponderación ────────────────────────────────
+# -- Derecha: TOB con diferencia de ponderación --
 ax_r = axes[1]
 delta_tob = tob_a - tob_raw
 colors_d  = [C_GREEN if d >= 0 else C_RED for d in delta_tob]
@@ -353,7 +358,7 @@ fig2.suptitle('Análisis Comparativo — Señal sin Ponderación vs. Ponderació
               fontsize=12, fontweight='bold', color=C_NAVY, y=1.02)
 fig2.text(0.01, -0.03, NOTE_TEXT, fontsize=7.5, color='gray', style='italic')
 plt.tight_layout()
-plt.savefig('/home/claude/analisis_espectral_fig2.png', dpi=160, bbox_inches='tight')
+plt.savefig(os.path.join(_OUT, 'analisis_espectral_fig2.png'), dpi=160, bbox_inches='tight')
 plt.close()
 print("Fig 2 — Comparativa espectral: OK")
 
